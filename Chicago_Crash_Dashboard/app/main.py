@@ -81,6 +81,12 @@ if page == "Crash Overview":
         "across Chicago."
     )
 
+    # ----------------------------------------------
+    # FILTERS
+    # ----------------------------------------------
+
+    st.sidebar.subheader("Dashboard Filters")
+
     # Date filter
 
     min_date = df["crash_date"].min().date()
@@ -93,24 +99,63 @@ if page == "Crash Overview":
         max_value=max_date
     )
 
+    # Crash type filter
+
+    crash_type_options = sorted(
+        df["first_crash_type"].dropna().unique().tolist()
+    )
+
+    selected_crash_type = st.sidebar.selectbox(
+        "Select Crash Type",
+        ["All Crash Types"] + crash_type_options
+    )
+
+    # Weather condition filter
+
+    weather_options = sorted(
+        df["weather_condition"].dropna().unique().tolist()
+    )
+
+    selected_weather = st.sidebar.selectbox(
+        "Select Weather Condition",
+        ["All Weather Conditions"] + weather_options
+    )
+
+    # ----------------------------------------------
+    # APPLY FILTERS
+    # ----------------------------------------------
+
+    filtered_df = df.copy()
+
     if len(date_range) == 2:
 
         start_date, end_date = date_range
 
-        filtered_df = df[
-            (df["crash_date"].dt.date >= start_date) &
-            (df["crash_date"].dt.date <= end_date)
+        filtered_df = filtered_df[
+            (filtered_df["crash_date"].dt.date >= start_date) &
+            (filtered_df["crash_date"].dt.date <= end_date)
         ]
 
-    else:
-        filtered_df = df.copy()
+    if selected_crash_type != "All Crash Types":
 
-    # Key performance indicators
+        filtered_df = filtered_df[
+            filtered_df["first_crash_type"] == selected_crash_type
+        ]
+
+    if selected_weather != "All Weather Conditions":
+
+        filtered_df = filtered_df[
+            filtered_df["weather_condition"] == selected_weather
+        ]
+
+    # ----------------------------------------------
+    # KEY PERFORMANCE INDICATORS
+    # ----------------------------------------------
 
     total_crashes = len(filtered_df)
 
     fatal_crashes = (
-        filtered_df["injuries_fatal"].dropna() > 0
+        filtered_df["injuries_fatal"].fillna(0) > 0
     ).sum()
 
     total_injuries = filtered_df["injuries_total"].sum()
@@ -121,7 +166,10 @@ if page == "Crash Overview":
 
     col1.metric("Total Crashes", f"{total_crashes:,}")
 
-    col2.metric("Crashes with Reported Fatal Injuries", f"{fatal_crashes:,}")
+    col2.metric(
+        "Crashes with Reported Fatal Injuries",
+        f"{fatal_crashes:,}"
+    )
 
     col3.metric("Reported Injuries", f"{total_injuries:,.0f}")
 
@@ -132,7 +180,9 @@ if page == "Crash Overview":
 
     st.divider()
 
-    # Monthly crash trends
+    # ----------------------------------------------
+    # MONTHLY CRASH TRENDS
+    # ----------------------------------------------
 
     st.subheader("Monthly Crash Trends")
 
@@ -161,35 +211,45 @@ if page == "Crash Overview":
         st.plotly_chart(fig_trend, width="stretch")
 
     else:
-        st.info("No crashes found for the selected date range.")
+        st.info("No crashes found for the selected filters.")
 
-    # Most common crash types
+    # ----------------------------------------------
+    # MOST COMMON CRASH TYPES
+    # ----------------------------------------------
 
     st.subheader("Most Common First Crash Types")
 
-    crash_types = (
-        filtered_df["first_crash_type"]
-        .fillna("Unknown")
-        .value_counts()
-        .head(10)
-        .reset_index()
-    )
+    if not filtered_df.empty:
 
-    crash_types.columns = ["Crash Type", "Number of Crashes"]
+        crash_types = (
+            filtered_df["first_crash_type"]
+            .fillna("Unknown")
+            .value_counts()
+            .head(10)
+            .reset_index()
+        )
 
-    fig_types = px.bar(
-        crash_types,
-        x="Number of Crashes",
-        y="Crash Type",
-        orientation="h",
-        title="Top 10 First Crash Types"
-    )
+        crash_types.columns = [
+            "Crash Type",
+            "Number of Crashes"
+        ]
 
-    fig_types.update_layout(
-        yaxis={"categoryorder": "total ascending"}
-    )
+        fig_types = px.bar(
+            crash_types,
+            x="Number of Crashes",
+            y="Crash Type",
+            orientation="h",
+            title="Top 10 First Crash Types"
+        )
 
-    st.plotly_chart(fig_types, width="stretch")
+        fig_types.update_layout(
+            yaxis={"categoryorder": "total ascending"}
+        )
+
+        st.plotly_chart(fig_types, width="stretch")
+
+    else:
+        st.info("No crash types to display for these filters.")
 
 
 # --------------------------------------------------
