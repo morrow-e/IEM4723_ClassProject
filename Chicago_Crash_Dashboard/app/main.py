@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -217,7 +216,7 @@ if page == "Crash Overview":
     # MOST COMMON CRASH TYPES
     # ----------------------------------------------
 
-    st.subheader("Most Common First Crash Types")
+    st.subheader("Most Common Crash Types")
 
     if not filtered_df.empty:
 
@@ -239,7 +238,7 @@ if page == "Crash Overview":
             x="Number of Crashes",
             y="Crash Type",
             orientation="h",
-            title="Top 10 First Crash Types"
+            title="Top 10 Crash Types"
         )
 
         fig_types.update_layout(
