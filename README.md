@@ -43,12 +43,12 @@ The Streamlit dashboard is composed of multiple tabs that answer questions about
 
 ### Data. Source, volume, and attribution. No credit is given for data whose source is not stated.
 
-
+The data was found on the following site: https://catalog.data.gov/dataset/traffic-crashes-crashes?from_hint=eyJxIjoiY2hpY2FnbyBjcmFzaCJ9 with over a million data points which was reduced to 22,115 data points with data cleaning techniques.
 
 
 ### System capabilities. What the finished system does, stated concretely with measured numbers where possible.
 
-
+The finished system turns Chicago crash records into an interactive dashboard that anyone can open in a browser. A single Docker Compose command starts the dashboard, the relational database, and the cache together. The system stores crash data in five linked MySQL tables with 22,115 records each, provides an interactive Streamlit dashboard at localhost:8503 with charts and statistics about the crashes, caches repeated queries in Redis so the database is not queried again for the same request, and runs as a public Streamlit Cloud app that reads the combined CSV file directly.
 
 
 ### Scope for improvement. What you would build next, and what you would do differently.
@@ -57,7 +57,7 @@ The team would like to build in a chat bot to the dashboard next for the purpose
 
 
 ### Individual contributions. A table of team members against the work they did, with commit counts or ranges. You must plot commits on a bar graph by team member when you submit your report.
-Commits by team member
+Commits by team member:
 |Morrow Entrekin|Elanor Mehen|Abby Emert|
 |:---|:---|:---|
-|21|57|25|
+|21|57|26|
