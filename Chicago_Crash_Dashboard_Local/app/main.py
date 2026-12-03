@@ -105,6 +105,13 @@ df["crash_date"] = pd.to_datetime(
     df["crash_date"], errors="coerce"
 )
 
+if df.empty or df["crash_date"].isna().all():
+    st.error(
+        "No crash records with valid crash dates were loaded. "
+        "Verify that the crash data has been imported into MySQL."
+    )
+    st.stop()
+
 # Clean numeric columns
 numeric_columns = [
     "injuries_total",
@@ -127,6 +134,64 @@ numeric_columns = [
 
 for column in numeric_columns:
     df[column] = pd.to_numeric(df[column], errors="coerce")
+
+
+def apply_dashboard_filters(
+    data: pd.DataFrame,
+    page_key: str,
+    include_weather: bool = False,
+) -> pd.DataFrame:
+    st.sidebar.subheader("Dashboard Filters")
+
+    min_date = data["crash_date"].min().date()
+    max_date = data["crash_date"].max().date()
+
+    date_range = st.sidebar.date_input(
+        "Select Crash Date Range",
+        value=(min_date, max_date),
+        min_value=min_date,
+        max_value=max_date,
+        key=f"{page_key}_date_range",
+    )
+
+    crash_type_options = sorted(
+        data["first_crash_type"].dropna().unique().tolist()
+    )
+    selected_crash_type = st.sidebar.selectbox(
+        "Select Crash Type",
+        ["All Crash Types"] + crash_type_options,
+        key=f"{page_key}_crash_type",
+    )
+
+    filtered_data = data.copy()
+
+    if len(date_range) == 2:
+        start_date, end_date = date_range
+        filtered_data = filtered_data[
+            (filtered_data["crash_date"].dt.date >= start_date) &
+            (filtered_data["crash_date"].dt.date <= end_date)
+        ]
+
+    if selected_crash_type != "All Crash Types":
+        filtered_data = filtered_data[
+            filtered_data["first_crash_type"] == selected_crash_type
+        ]
+
+    if include_weather:
+        weather_options = sorted(
+            data["weather_condition"].dropna().unique().tolist()
+        )
+        selected_weather = st.sidebar.selectbox(
+            "Select Weather Condition",
+            ["All Weather Conditions"] + weather_options,
+            key=f"{page_key}_weather",
+        )
+        if selected_weather != "All Weather Conditions":
+            filtered_data = filtered_data[
+                filtered_data["weather_condition"] == selected_weather
+            ]
+
+    return filtered_data
 
 
 # --------------------------------------------------
@@ -161,72 +226,9 @@ if page == "Crash Overview":
         "across Chicago."
     )
 
-    # ----------------------------------------------
-    # FILTERS
-    # ----------------------------------------------
-
-    st.sidebar.subheader("Dashboard Filters")
-
-    # Date filter
-
-    min_date = df["crash_date"].min().date()
-    max_date = df["crash_date"].max().date()
-
-    date_range = st.sidebar.date_input(
-        "Select Crash Date Range",
-        value=(min_date, max_date),
-        min_value=min_date,
-        max_value=max_date
+    filtered_df = apply_dashboard_filters(
+        df, "overview", include_weather=True
     )
-
-    # Crash type filter
-
-    crash_type_options = sorted(
-        df["first_crash_type"].dropna().unique().tolist()
-    )
-
-    selected_crash_type = st.sidebar.selectbox(
-        "Select Crash Type",
-        ["All Crash Types"] + crash_type_options
-    )
-
-    # Weather condition filter
-
-    weather_options = sorted(
-        df["weather_condition"].dropna().unique().tolist()
-    )
-
-    selected_weather = st.sidebar.selectbox(
-        "Select Weather Condition",
-        ["All Weather Conditions"] + weather_options
-    )
-
-    # ----------------------------------------------
-    # APPLY FILTERS
-    # ----------------------------------------------
-
-    filtered_df = df.copy()
-
-    if len(date_range) == 2:
-
-        start_date, end_date = date_range
-
-        filtered_df = filtered_df[
-            (filtered_df["crash_date"].dt.date >= start_date) &
-            (filtered_df["crash_date"].dt.date <= end_date)
-        ]
-
-    if selected_crash_type != "All Crash Types":
-
-        filtered_df = filtered_df[
-            filtered_df["first_crash_type"] == selected_crash_type
-        ]
-
-    if selected_weather != "All Weather Conditions":
-
-        filtered_df = filtered_df[
-            filtered_df["weather_condition"] == selected_weather
-        ]
 
     # ----------------------------------------------
     # KEY PERFORMANCE INDICATORS
@@ -343,52 +345,7 @@ elif page == "Crash Locations":
 
     st.write("Explore where crashes occurred throughout Chicago.")
 
-    # Dashboard Filters
-    st.sidebar.subheader("Dashboard Filters")
-
-    # Date filter
-    min_date = df["crash_date"].min().date()
-    max_date = df["crash_date"].max().date()
-
-    date_range = st.sidebar.date_input(
-        "Select Crash Date Range",
-        value=(min_date, max_date),
-        min_value=min_date,
-        max_value=max_date
-    )
-
-    # Crash type filter
-    crash_type_options = sorted(
-        df["first_crash_type"].dropna().unique().tolist()
-    )
-
-    selected_crash_type = st.sidebar.selectbox(
-        "Select Crash Type",
-        ["All Crash Types"] + crash_type_options
-    )
-
-    # Weather condition filter
-    weather_options = sorted(
-        df["weather_condition"].dropna().unique().tolist()
-    )
-
-
-    # Apply filters
-    filtered_df = df.copy()
-
-    if len(date_range) == 2:
-        start_date, end_date = date_range
-
-        filtered_df = filtered_df[
-            (filtered_df["crash_date"].dt.date >= start_date) &
-            (filtered_df["crash_date"].dt.date <= end_date)
-        ]
-
-    if selected_crash_type != "All Crash Types":
-        filtered_df = filtered_df[
-            filtered_df["first_crash_type"] == selected_crash_type
-        ]
-
+    filtered_df = apply_dashboard_filters(df, "locations")
 
     # Map data
     map_df = filtered_df[
@@ -446,6 +403,8 @@ elif page == "Crash Locations":
 elif page == "Injuries & Severity":
 
     st.title("Injuries & Crash Severity")
+
+    df = apply_dashboard_filters(df, "injuries")
 
     col1, col2, col3 = st.columns(3)
 
@@ -508,50 +467,6 @@ elif page == "Injuries & Severity":
 
     st.plotly_chart(fig, width="stretch")
 
-# Date filter
-    min_date = df["crash_date"].min().date()
-    max_date = df["crash_date"].max().date()
-
-    date_range = st.sidebar.date_input(
-        "Select Crash Date Range",
-        value=(min_date, max_date),
-        min_value=min_date,
-        max_value=max_date
-    )
-
-
-# Crash type filter
-    crash_type_options = sorted(
-        df["first_crash_type"].dropna().unique().tolist()
-    )
-
-    selected_crash_type = st.sidebar.selectbox(
-        "Select Crash Type",
-        ["All Crash Types"] + crash_type_options
-    )
-
-    # Weather condition filter
-    weather_options = sorted(
-        df["weather_condition"].dropna().unique().tolist()
-    )
-
-# Apply filters
-    filtered_df = df.copy()
-
-    if len(date_range) == 2:
-        start_date, end_date = date_range
-
-        filtered_df = filtered_df[
-            (filtered_df["crash_date"].dt.date >= start_date) &
-            (filtered_df["crash_date"].dt.date <= end_date)
-        ]
-
-    if selected_crash_type != "All Crash Types":
-        filtered_df = filtered_df[
-            filtered_df["first_crash_type"] == selected_crash_type
-        ]
-
-
 # --------------------------------------------------
 # CONDITIONS & CAUSES
 # --------------------------------------------------
@@ -559,6 +474,8 @@ elif page == "Injuries & Severity":
 elif page == "Conditions & Causes":
 
     st.title("Crash Conditions & Causes")
+
+    df = apply_dashboard_filters(df, "conditions")
 
     st.subheader("Weather Conditions")
 
@@ -639,49 +556,6 @@ elif page == "Conditions & Causes":
 
     st.plotly_chart(fig, width="stretch")
 
-# Date filter
-    min_date = df["crash_date"].min().date()
-    max_date = df["crash_date"].max().date()
-
-    date_range = st.sidebar.date_input(
-        "Select Crash Date Range",
-        value=(min_date, max_date),
-        min_value=min_date,
-        max_value=max_date
-    )
-
-
-# Crash type filter
-    crash_type_options = sorted(
-        df["first_crash_type"].dropna().unique().tolist()
-    )
-
-    selected_crash_type = st.sidebar.selectbox(
-        "Select Crash Type",
-        ["All Crash Types"] + crash_type_options
-    )
-
-    # Weather condition filter
-    weather_options = sorted(
-        df["weather_condition"].dropna().unique().tolist()
-    )
-
-# Apply filters
-    filtered_df = df.copy()
-
-    if len(date_range) == 2:
-        start_date, end_date = date_range
-
-        filtered_df = filtered_df[
-            (filtered_df["crash_date"].dt.date >= start_date) &
-            (filtered_df["crash_date"].dt.date <= end_date)
-        ]
-
-    if selected_crash_type != "All Crash Types":
-        filtered_df = filtered_df[
-            filtered_df["first_crash_type"] == selected_crash_type
-        ]
-
 # --------------------------------------------------
 # TIME ANALYSIS
 # --------------------------------------------------
@@ -689,6 +563,8 @@ elif page == "Conditions & Causes":
 elif page == "Time Analysis":
 
     st.title("Crash Time Analysis")
+
+    df = apply_dashboard_filters(df, "time")
 
     st.subheader("Crashes by Hour")
 
@@ -736,49 +612,6 @@ elif page == "Time Analysis":
     )
 
     st.plotly_chart(fig, width="stretch")
-# Date filter
-    min_date = df["crash_date"].min().date()
-    max_date = df["crash_date"].max().date()
-
-    date_range = st.sidebar.date_input(
-        "Select Crash Date Range",
-        value=(min_date, max_date),
-        min_value=min_date,
-        max_value=max_date
-    )
-
-
-# Crash type filter
-    crash_type_options = sorted(
-        df["first_crash_type"].dropna().unique().tolist()
-    )
-
-    selected_crash_type = st.sidebar.selectbox(
-        "Select Crash Type",
-        ["All Crash Types"] + crash_type_options
-    )
-
-    # Weather condition filter
-    weather_options = sorted(
-        df["weather_condition"].dropna().unique().tolist()
-    )
-
-# Apply filters
-    filtered_df = df.copy()
-
-    if len(date_range) == 2:
-        start_date, end_date = date_range
-
-        filtered_df = filtered_df[
-            (filtered_df["crash_date"].dt.date >= start_date) &
-            (filtered_df["crash_date"].dt.date <= end_date)
-        ]
-
-    if selected_crash_type != "All Crash Types":
-        filtered_df = filtered_df[
-            filtered_df["first_crash_type"] == selected_crash_type
-        ]
-
 # --------------------------------------------------
 # ROADWAY & WORK ZONES
 # --------------------------------------------------
@@ -786,6 +619,8 @@ elif page == "Time Analysis":
 elif page == "Roadway & Work Zones":
 
     st.title("Roadway & Work Zone Analysis")
+
+    df = apply_dashboard_filters(df, "roadway")
 
     st.subheader("Trafficway Types")
 
@@ -847,46 +682,3 @@ elif page == "Roadway & Work Zones":
     )
 
     st.plotly_chart(fig, width="stretch")
-
-# Date filter
-    min_date = df["crash_date"].min().date()
-    max_date = df["crash_date"].max().date()
-
-    date_range = st.sidebar.date_input(
-        "Select Crash Date Range",
-        value=(min_date, max_date),
-        min_value=min_date,
-        max_value=max_date
-    )
-
-
-# Crash type filter
-    crash_type_options = sorted(
-        df["first_crash_type"].dropna().unique().tolist()
-    )
-
-    selected_crash_type = st.sidebar.selectbox(
-        "Select Crash Type",
-        ["All Crash Types"] + crash_type_options
-    )
-
-    # Weather condition filter
-    weather_options = sorted(
-        df["weather_condition"].dropna().unique().tolist()
-    )
-
-# Apply filters
-    filtered_df = df.copy()
-
-    if len(date_range) == 2:
-        start_date, end_date = date_range
-
-        filtered_df = filtered_df[
-            (filtered_df["crash_date"].dt.date >= start_date) &
-            (filtered_df["crash_date"].dt.date <= end_date)
-        ]
-
-    if selected_crash_type != "All Crash Types":
-        filtered_df = filtered_df[
-            filtered_df["first_crash_type"] == selected_crash_type
-        ]
