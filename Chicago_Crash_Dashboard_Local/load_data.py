@@ -52,9 +52,6 @@ table_columns = {
         "crash_date",
         "date_police_notified",
         "idot_control_no",
-        "crash_info_id",
-        "crash_time_id",
-        "report_info_id",
         "first_crash_type",
         "crash_type",
         "damage",
@@ -71,10 +68,6 @@ table_columns = {
 
     "Crash_Conditions": [
         "crash_record_id",
-        "traffic_control_info_id",
-        "weather_info_id",
-        "roadway_info_id",
-        "work_zone_info_id",
         "trafficway_type",
         "lane_cnt",
         "alignment",
@@ -92,8 +85,6 @@ table_columns = {
 
     "Crash_Locations": [
         "crash_record_id",
-        "location_info_id",
-        "street_info_id",
         "latitude",
         "longitude",
         "location",
@@ -107,7 +98,6 @@ table_columns = {
 
     "Crash_Injuries": [
         "crash_record_id",
-        "injury_info_id",
         "most_severe_injury",
         "injuries_total",
         "injuries_fatal",
@@ -120,7 +110,6 @@ table_columns = {
 
     "Crash_Causes": [
         "crash_record_id",
-        "possible_cause_id",
         "prim_contributory_cause",
         "sec_contributory_cause",
         "dooring_i",
@@ -142,6 +131,12 @@ if missing_columns:
     raise ValueError(
         f"Missing CSV columns: {sorted(missing_columns)}"
     )
+
+if df["crash_record_id"].isna().any():
+    raise ValueError("CSV contains missing crash_record_id values.")
+
+if df["crash_record_id"].duplicated().any():
+    raise ValueError("CSV contains duplicate crash_record_id values.")
 
 # --------------------------------------------------
 # INSERT DATA INTO MYSQL
@@ -200,6 +195,12 @@ with engine.connect() as connection:
         count = result.scalar()
 
         print(f"{table}: {count:,} records")
+
+        if count != len(df):
+            raise ValueError(
+                f"Expected {len(df):,} records in {table}, "
+                f"but found {count:,}."
+            )
 
 print("\nChicago crash data successfully imported!")
 
