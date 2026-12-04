@@ -2,7 +2,6 @@
 services:
   mysql:
     image: mysql:8.4
-    container_name: chicago_mysql
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: rootpassword
@@ -22,7 +21,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: chicago_redis
     restart: unless-stopped
     volumes:
       - redis_data:/data
@@ -32,7 +30,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      
+
   loader:
     build: .
     command: python load_data.py
@@ -46,10 +44,9 @@ services:
       mysql:
         condition: service_healthy
     restart: "no"
-    
+
   streamlit:
     build: .
-    container_name: chicago_dashboard
     restart: unless-stopped
     ports:
       - "8503:8501"
