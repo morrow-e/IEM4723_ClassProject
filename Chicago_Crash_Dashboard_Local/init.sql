@@ -12,9 +12,6 @@ CREATE TABLE IF NOT EXISTS Crash_Facts (
     crash_date DATETIME,
     date_police_notified DATETIME,
     idot_control_no VARCHAR(100),
-    crash_info_id VARCHAR(100),
-    crash_time_id VARCHAR(100),
-    report_info_id VARCHAR(100),
     first_crash_type VARCHAR(255),
     crash_type VARCHAR(255),
     damage VARCHAR(100),
@@ -35,10 +32,6 @@ CREATE TABLE IF NOT EXISTS Crash_Facts (
 
 CREATE TABLE IF NOT EXISTS Crash_Conditions (
     crash_record_id VARCHAR(128) PRIMARY KEY,
-    traffic_control_info_id VARCHAR(100),
-    weather_info_id VARCHAR(100),
-    roadway_info_id VARCHAR(100),
-    work_zone_info_id VARCHAR(100),
     trafficway_type VARCHAR(255),
     lane_cnt DECIMAL(8,2),
     alignment VARCHAR(255),
@@ -65,8 +58,6 @@ CREATE TABLE IF NOT EXISTS Crash_Conditions (
 
 CREATE TABLE IF NOT EXISTS Crash_Locations (
     crash_record_id VARCHAR(128) PRIMARY KEY,
-    location_info_id VARCHAR(100),
-    street_info_id VARCHAR(100),
     latitude DOUBLE,
     longitude DOUBLE,
     location TEXT,
@@ -89,7 +80,6 @@ CREATE TABLE IF NOT EXISTS Crash_Locations (
 
 CREATE TABLE IF NOT EXISTS Crash_Injuries (
     crash_record_id VARCHAR(128) PRIMARY KEY,
-    injury_info_id VARCHAR(100),
     most_severe_injury VARCHAR(255),
     injuries_total DECIMAL(10,2),
     injuries_fatal DECIMAL(10,2),
@@ -111,7 +101,6 @@ CREATE TABLE IF NOT EXISTS Crash_Injuries (
 
 CREATE TABLE IF NOT EXISTS Crash_Causes (
     crash_record_id VARCHAR(128) PRIMARY KEY,
-    possible_cause_id VARCHAR(100),
     prim_contributory_cause VARCHAR(255),
     sec_contributory_cause VARCHAR(255),
     dooring_i VARCHAR(10),
