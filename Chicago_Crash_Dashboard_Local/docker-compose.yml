@@ -32,7 +32,21 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
+      
+  loader:
+    build: .
+    command: python load_data.py
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: crashuser
+      MYSQL_PASSWORD: crashpassword
+      MYSQL_DATABASE: chicago_crashes
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: "no"
+    
   streamlit:
     build: .
     container_name: chicago_dashboard
@@ -52,6 +66,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      loader:
+        condition: service_completed_successfully
 
 volumes:
   mysql_data:
