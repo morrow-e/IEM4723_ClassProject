@@ -1,53 +1,48 @@
-# Project Report
+# Chicago Crash Data Dashboard 
 
 
-## Required sections
+### Project Information
 
-### Title, team, and repository URL:
+	Project Title: Chicago Crash Data
 
-	Chicago Crash Data
+	Team Members: Morrow Entrekin, Elanor Mehen, Abby Emert
 
-	Morrow Entrekin, Elanor Mehen, Abby Emert
-
-	https://github.com/morrow-e/IEM4723_ClassProject/tree/main
+	GitHub Repository: https://github.com/morrow-e/IEM4723_ClassProject/tree/main
 
 
-### Problem statement and stakeholders. Updated from the proposal if the scope changed:
+### Problem statement and stakeholders:
 
-The City of Chicago saw multiple crashes related to various factors. Using the Traffic Crashes data set, we created an information system that enables the more efficient reporting of Chicago crash data and insights from that data. The Streamlit dashboard we created highlights statistics about the crashes to provide insights that will be helpful to government workers as well as informed Chicago drivers.​
+The City of Chicago saw multiple crashes related to various factors. Using the Traffic Crashes data set, we created an information system that enables the more efficient reporting of Chicago crash data and insights from that data. The project uses a relational MySQL database to organize crash information. The Streamlit dashboard presents interactive visualizations and filters statistics about the crashes to provide insights that will be helpful to government workers as well as informed Chicago drivers.​
 
+### Technologies Used:
+Python: Used for data processing and application development
+Streamlit: Used to create an interactive dashboard interface
+Pandas: Used for data manipulation and analysis
+Plotly: Used to create interactive charts and visualizations
+MySQL: Used for relational database management
+Redis: Used for data caching
+Docker Compose: Used for containerization and to run the application
 
-### System architecture. The same diagram used in the presentation, with a paragraph explaining the flow of a single user request through the system.
+### Requirements 
+Make sure you have Git and Docker Desktop running 
 
-As a user accesses the crash data dashboard, Docker maps to port 8501 for the Streamlit container. The user can select filters and interact with the data charts on the dashboard. Streamlit converts each input into a data request. First, a cached request is sent to the Redis container on port 6379. If the result is already stored, the result is provided by Redis. If the result is not already stored, a request is sent to the MySQL container on port 3306 via a SQL query. Streamlit takes the result and shows a chart with the resulting data to the user on the dashboard. As the user interacts with the dashboard and changes filters, the process repeats.
+### Installation
+1. Clone the Repository
+   
+   git clone https://github.com/morrow-e/IEM4723_ClassProject.gi
+   
+3. Go to the project directory
+   
+   cd IEM4723_ClassProject/Chicago_Crash_Dashboard_Local
+   
+5. Start the application
+   
+   docker compose up -d
+   
+7. Open the dashboard
+   
+   http://localhost:8503
 
-
-### Database design. (represented as charts) 
-#### The relational schema, with primary and foreign keys marked.
-#### The normal form reached, and justification for any design choice that departs from it.
-
-To clean the data, the team set a criteria that the crash report must have a statement given by a witness (which is represented by 'Y' within the data). Any data point that had 'N' listed for statement or a null/blank statement was removed. This brought the number of data points from over a million to 22,115. The team then dedicated 5 tables to different metrics reported in the data set. The 5 tables are Crash_Facts, Crash_Conditions, Crash_Locations, Crash_Injuries, and Crash_Causes. Crash_Facts has the primary key crash_record_id. The key crash_record_id acts as both the primary key and foriegn key for all other tables, which point back to Crash_Facts. Each table contains 22,115 records, as previously mentioned.
-
-The Normal Form for this design is third normal form (3NF) where all non-key columns depend on the whole key exclusively. The team chose for each table to point back to Crash_Facts to keep the relationships between table simple.
-
-
-### Containerization. The services, images, ports, volumes and network. State which registry hosts your images.
-
-The team used Docker to run the application and database services in separate containers. A dockerfile was created to define the Streamlit environment, install python dependencies, and launch the dashboard on Streamlit. The docker-compose.yml was used to coordinate Streamlit, MySQL, and Redis. 
-
-
-### Dashboard. What questions it answers, and which chart type answers each one and why. This is where the material from Lectures 14 through 18 is applied.
-
-
-### Data. Source, volume, and attribution. No credit is given for data whose source is not stated.
-
-
-### System capabilities. What the finished system does, stated concretely with measured numbers where possible.
-
-
-### Scope for improvement. What you would build next, and what you would do differently.
-
-
-### Individual contributions. A table of team members against the work they did, with commit counts or ranges. You must plot commits on a bar graph by team member when you submit your report.
-
+### Reproducibility
+This dashboard has been designed to be reproduced from a GitHub clone. All required files, scripts, and datasets have been included in this repository. A user with Git and Docker Desktop can clone the repository by running docker compose up -d. 
 
